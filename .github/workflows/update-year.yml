@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      SNIPPET_FILE: t8code_snippets.code-snippets
     
     steps:
       - name: Checkout repository
@@ -20,9 +22,10 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
       
       - name: Update copyright year
+        id: update_year
         run: |
           CURRENT_YEAR=$(date +%Y)
-          SNIPPET_FILE="t8code_snippets.code-snippets"
+          echo "year=$CURRENT_YEAR" >> $GITHUB_OUTPUT
           
           # Update copyright year in the snippet file
           sed -i "s/Copyright (C) [0-9]\{4\}/Copyright (C) $CURRENT_YEAR/g" "$SNIPPET_FILE"
@@ -43,9 +46,8 @@ jobs:
       - name: Commit and push changes
         if: steps.check_changes.outputs.has_changes == 'true'
         run: |
-          CURRENT_YEAR=$(date +%Y)
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add t8code_snippets.code-snippets
-          git commit -m "Update copyright year to $CURRENT_YEAR"
+          git add $SNIPPET_FILE
+          git commit -m "Update copyright year to ${{ steps.update_year.outputs.year }}"
           git push
