@@ -12,6 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: write
     env:
       SNIPPET_FILE: t8code_snippets.code-snippets
     
@@ -43,11 +44,30 @@ jobs:
             echo "Changes detected"
           fi
       
-      - name: Commit and push changes
+      - name: Create pull request
         if: steps.check_changes.outputs.has_changes == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          BRANCH_NAME="update-copyright-year-${{ steps.update_year.outputs.year }}"
+          
+          # Configure git
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
+          
+          # Create and checkout new branch
+          git checkout -b "$BRANCH_NAME"
+          
+          # Commit changes
           git add $SNIPPET_FILE
           git commit -m "Update copyright year to ${{ steps.update_year.outputs.year }}"
-          git push
+          
+          # Push branch
+          git push -u origin "$BRANCH_NAME"
+          
+          # Create pull request
+          gh pr create \
+            --title "Update copyright year to ${{ steps.update_year.outputs.year }}" \
+            --body "This automated PR updates the copyright year in the code snippets to ${{ steps.update_year.outputs.year }}." \
+            --base main \
+            --head "$BRANCH_NAME"
