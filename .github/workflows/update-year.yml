@@ -49,17 +49,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          BRANCH_NAME="update-copyright-year-${{ steps.update_year.outputs.year }}"
+          TIMESTAMP=$(date +%Y%m%d-%H%M%S)
+          BRANCH_NAME="update-copyright-year-${{ steps.update_year.outputs.year }}-$TIMESTAMP"
           
           # Configure git
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
           
-          # Delete branch if it already exists (locally and remotely)
-          git branch -D "$BRANCH_NAME" 2>/dev/null || true
-          git push origin --delete "$BRANCH_NAME" 2>/dev/null || true
-          
-          # Create and checkout new branch
+          # Create and checkout new branch with unique name
           git checkout -b "$BRANCH_NAME"
           
           # Commit changes
@@ -69,8 +66,7 @@ jobs:
           # Push branch
           git push -u origin "$BRANCH_NAME"
           
-          # Create pull request (close any existing PR from this branch first)
-          gh pr close "$BRANCH_NAME" 2>/dev/null || true
+          # Create pull request
           gh pr create \
             --title "Update copyright year to ${{ steps.update_year.outputs.year }}" \
             --body "This automated PR updates the copyright year in the code snippets to ${{ steps.update_year.outputs.year }}." \
